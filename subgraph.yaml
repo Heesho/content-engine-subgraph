@@ -8,60 +8,118 @@ dataSources:
     name: Core
     network: base
     source:
-      address: "0xA35588D152F45C95f5b152e099647f081BD9F5AB"
+      address: "0x165a9E25e794A10b8DC49943495FA0a956AA0Ee4"
       abi: Core
-      startBlock: 39654533
+      startBlock: 40525832
     mapping:
       kind: ethereum/events
       apiVersion: 0.0.9
       language: wasm/assemblyscript
       entities:
-        - Launchpad
-        - Rig
+        - Directory
+        - Engine
         - Account
+        - ContractToEngine
       abis:
         - name: Core
           file: ./abis/Core.json
-        - name: Rig
-          file: ./abis/Rig.json
+        - name: Content
+          file: ./abis/Content.json
+        - name: Minter
+          file: ./abis/Minter.json
+        - name: Rewarder
+          file: ./abis/Rewarder.json
       eventHandlers:
-        - event: Core__Launched(address,address,address,address,address,string,string,string,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256)
+        - event: Core__Launched(indexed address,indexed address,indexed address,address,address,address,address,string,string,string,uint256,uint256,uint256,uint256,uint256,uint256,bool,uint256,uint256,uint256,uint256)
           handler: handleCoreLaunched
       file: ./src/core.ts
 templates:
   - kind: ethereum
-    name: Rig
+    name: Content
     network: base
     source:
-      abi: Rig
+      abi: Content
     mapping:
       kind: ethereum/events
       apiVersion: 0.0.9
       language: wasm/assemblyscript
       entities:
-        - Rig
+        - Directory
+        - Engine
         - Account
-        - Epoch
+        - EngineAccount
+        - ContentPosition
+        - Collect
+        - Moderator
+        - EngineDayData
+        - EngineHourData
+        - EngineMinuteData
       abis:
-        - name: Rig
-          file: ./abis/Rig.json
+        - name: Content
+          file: ./abis/Content.json
       eventHandlers:
-        - event: Rig__Mined(indexed address,indexed address,uint256,string)
-          handler: handleRigMined
-        - event: Rig__PreviousMinerFee(indexed address,uint256)
-          handler: handleRigPreviousMinerFee
-        - event: Rig__Minted(indexed address,uint256)
-          handler: handleRigMinted
-        - event: Rig__TreasuryFee(indexed address,uint256)
-          handler: handleRigTreasuryFee
-        - event: Rig__TeamFee(indexed address,uint256)
-          handler: handleRigTeamFee
-        - event: Rig__ProtocolFee(indexed address,uint256)
-          handler: handleRigProtocolFee
-        - event: Rig__TreasurySet(indexed address)
-          handler: handleRigTreasurySet
-        - event: Rig__TeamSet(indexed address)
-          handler: handleRigTeamSet
-        - event: Rig__UriSet(string)
-          handler: handleRigUriSet
-      file: ./src/rig.ts
+        - event: Content__Created(indexed address,indexed address,indexed uint256,string)
+          handler: handleContentCreated
+        - event: Content__Collected(indexed address,indexed address,indexed uint256,uint256,uint256)
+          handler: handleContentCollected
+        - event: Content__Approved(indexed address,indexed uint256)
+          handler: handleContentApproved
+        - event: Content__IsModeratedSet(bool)
+          handler: handleContentIsModeratedSet
+        - event: Content__ModeratorsSet(indexed address,bool)
+          handler: handleContentModeratorsSet
+        - event: Content__UriSet(string)
+          handler: handleContentUriSet
+        - event: Content__TreasurySet(indexed address)
+          handler: handleContentTreasurySet
+        - event: Content__TeamSet(indexed address)
+          handler: handleContentTeamSet
+      file: ./src/content.ts
+  - kind: ethereum
+    name: Rewarder
+    network: base
+    source:
+      abi: Rewarder
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Directory
+        - Engine
+        - Account
+        - EngineAccount
+        - ContractToEngine
+      abis:
+        - name: Rewarder
+          file: ./abis/Rewarder.json
+      eventHandlers:
+        - event: Rewarder__Deposited(indexed address,uint256)
+          handler: handleRewarderDeposited
+        - event: Rewarder__Withdrawn(indexed address,uint256)
+          handler: handleRewarderWithdrawn
+        - event: Rewarder__RewardPaid(indexed address,indexed address,uint256)
+          handler: handleRewarderRewardPaid
+        - event: Rewarder__RewardNotified(indexed address,uint256)
+          handler: handleRewarderRewardNotified
+      file: ./src/rewarder.ts
+  - kind: ethereum
+    name: Minter
+    network: base
+    source:
+      abi: Minter
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Directory
+        - Engine
+        - ContractToEngine
+      abis:
+        - name: Minter
+          file: ./abis/Minter.json
+      eventHandlers:
+        - event: Minter__Minted(indexed address,uint256)
+          handler: handleMinterMinted
+      file: ./src/minter.ts

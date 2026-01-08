@@ -1,69 +1,213 @@
-# Global launchpad stats
-type Launchpad @entity(immutable: false) {
+# Global platform stats (singleton)
+type Directory @entity(immutable: false) {
   id: ID!
-  totalRigs: BigInt!
-  totalRevenue: BigDecimal! # Total treasury revenue across all rigs
+  engineCount: BigInt!
+  contentCount: BigInt!
+  collectCount: BigInt!
+  collectVolume: BigDecimal!
+  totalStaked: BigDecimal!
   totalMinted: BigDecimal!
-  protocolRevenue: BigDecimal! # Platform revenue (1% protocol fees)
-  rigs: [Rig!]! @derivedFrom(field: "launchpad")
+  # Fee revenue totals
+  creatorRevenue: BigDecimal!
+  ownerRevenue: BigDecimal!
+  treasuryRevenue: BigDecimal!
+  teamRevenue: BigDecimal!
+  protocolRevenue: BigDecimal!
 }
 
-# A mining rig instance deployed via the launchpad
-type Rig @entity(immutable: false) {
-  id: ID!
-  launchpad: Launchpad!
+# User account
+type Account @entity(immutable: false) {
+  id: ID! # address
+  txCount: BigInt!
+
+  # Relationships
+  enginesLaunched: [Engine!]! @derivedFrom(field: "launcher")
+  engineAccounts: [EngineAccount!]! @derivedFrom(field: "account")
+  moderatorRoles: [Moderator!]! @derivedFrom(field: "account")
+  contentCreated: [ContentPosition!]! @derivedFrom(field: "creator")
+  contentOwned: [ContentPosition!]! @derivedFrom(field: "owner")
+  collects: [Collect!]! @derivedFrom(field: "collector")
+}
+
+# A content engine instance deployed via Core
+type Engine @entity(immutable: false) {
+  id: ID! # Content contract address
+  index: BigInt!
   launcher: Account!
+
+  # Contract addresses
   unit: Bytes!
+  minter: Bytes!
+  rewarder: Bytes!
   auction: Bytes!
   lpToken: Bytes!
-  tokenName: String!
-  tokenSymbol: String!
+  treasury: Bytes!
+  team: Bytes!
+
+  # Metadata
+  name: String!
+  symbol: String!
   uri: String!
+
   # Launch parameters
+  donutAmount: BigDecimal!
+  unitAmount: BigDecimal!
   initialUps: BigInt!
   tailUps: BigInt!
   halvingPeriod: BigInt!
-  rigEpochPeriod: BigInt!
-  rigPriceMultiplier: BigDecimal!
-  rigMinInitPrice: BigDecimal!
-  # Runtime state
-  epochId: BigInt!
-  revenue: BigDecimal! # Treasury revenue (15% fees to auction)
-  teamRevenue: BigDecimal! # Team revenue (4% fees)
-  minted: BigDecimal!
-  lastMined: BigInt!
+  minInitPrice: BigDecimal!
+
+  # Auction parameters
+  auctionInitPrice: BigDecimal!
+  auctionEpochPeriod: BigInt!
+  auctionPriceMultiplier: BigDecimal!
+  auctionMinInitPrice: BigDecimal!
+
+  # Moderation
+  isModerated: Boolean!
+  moderators: [Moderator!]! @derivedFrom(field: "engine")
+
+  # Stats
+  txCount: BigInt!
+  contentCount: BigInt!
+  collectCount: BigInt!
+  collectVolume: BigDecimal!
+  totalStaked: BigDecimal!
+  totalMinted: BigDecimal!
+
+  # Minter state
+  minterActivePeriod: BigInt!
+  minterLastMintedAt: BigInt!
+
+  # Fee revenue
+  creatorRevenue: BigDecimal!
+  ownerRevenue: BigDecimal!
+  treasuryRevenue: BigDecimal!
+  teamRevenue: BigDecimal!
+  protocolRevenue: BigDecimal!
+
+  # Timestamps
   createdAt: BigInt!
   createdAtBlock: BigInt!
-  epochs: [Epoch!]! @derivedFrom(field: "rig")
+
+  # Relationships
+  engineAccounts: [EngineAccount!]! @derivedFrom(field: "engine")
+  contents: [ContentPosition!]! @derivedFrom(field: "engine")
+  collects: [Collect!]! @derivedFrom(field: "engine")
 }
 
-# User account (global identity)
-type Account @entity(immutable: false) {
-  id: ID!
-  rigsLaunched: [Rig!]! @derivedFrom(field: "launcher")
-  rigAccounts: [RigAccount!]! @derivedFrom(field: "account")
-}
-
-# User participation on a specific rig
-type RigAccount @entity(immutable: false) {
-  id: ID! # {rigAddress}-{accountAddress}
-  rig: Rig!
+# User participation in a specific content engine
+type EngineAccount @entity(immutable: false) {
+  id: ID! # {engine}-{account}
+  engine: Engine!
   account: Account!
-  spent: BigDecimal! # WETH spent mining on this rig
-  earned: BigDecimal! # WETH earned from previous miner fees
-  mined: BigDecimal! # Unit tokens minted on this rig
-  epochs: [Epoch!]! @derivedFrom(field: "rigAccount")
+
+  # As collector
+  collectCount: BigInt!
+  collectSpent: BigDecimal!
+
+  # As content owner (earned from being collected)
+  ownerEarned: BigDecimal!
+
+  # As content creator
+  contentCreated: BigInt!
+  creatorEarned: BigDecimal!
+
+  # Staking
+  staked: BigDecimal!
+  rewardsClaimed: BigDecimal!
 }
 
-# A single mining epoch on a rig
-type Epoch @entity(immutable: false) {
-  id: ID! # {rigAddress}-{epochId}
-  rig: Rig!
-  rigAccount: RigAccount!
+# Moderator assignment
+type Moderator @entity(immutable: false) {
+  id: ID! # {engine}-{account}
+  engine: Engine!
+  account: Account!
+  isModerator: Boolean!
+  assignedAt: BigInt!
+}
+
+# Individual content NFT
+type ContentPosition @entity(immutable: false) {
+  id: ID! # {engine}-{tokenId}
+  engine: Engine!
+  tokenId: BigInt!
+  creator: Account!
+  owner: Account!
   uri: String!
+  isApproved: Boolean!
+
+  # Epoch/pricing state
+  epochId: BigInt!
   startTime: BigInt!
   initPrice: BigDecimal!
-  mined: BigDecimal! # Unit tokens minted this epoch
-  spent: BigDecimal! # WETH spent this epoch
-  earned: BigDecimal! # WETH earned this epoch (previous miner fee)
+  stake: BigDecimal!
+
+  # Stats
+  collectCount: BigInt!
+  collectVolume: BigDecimal!
+
+  # Timestamps
+  createdAt: BigInt!
+  createdAtBlock: BigInt!
+
+  # Relationships
+  collects: [Collect!]! @derivedFrom(field: "content")
+}
+
+# Lookup: maps rewarder/minter address to content engine
+type ContractToEngine @entity(immutable: true) {
+  id: ID! # contract address (rewarder or minter)
+  engine: Engine!
+}
+
+# Time-series data for tracking volume
+type EngineDayData @entity(immutable: false) {
+  id: ID! # {engine}-{dayTimestamp}
+  engine: Engine!
+  timestamp: BigInt!
+  collectCount: BigInt!
+  collectVolume: BigDecimal!
+}
+
+type EngineHourData @entity(immutable: false) {
+  id: ID! # {engine}-{hourTimestamp}
+  engine: Engine!
+  timestamp: BigInt!
+  collectCount: BigInt!
+  collectVolume: BigDecimal!
+}
+
+type EngineMinuteData @entity(immutable: false) {
+  id: ID! # {engine}-{minuteTimestamp}
+  engine: Engine!
+  timestamp: BigInt!
+  collectCount: BigInt!
+  collectVolume: BigDecimal!
+}
+
+# Collection transaction (immutable history)
+type Collect @entity(immutable: true) {
+  id: ID! # {engine}-{tokenId}-{epochId}
+  engine: Engine!
+  content: ContentPosition!
+  collector: Account!
+  prevOwner: Account!
+  creator: Account!
+
+  tokenId: BigInt!
+  epochId: BigInt!
+  price: BigDecimal!
+
+  # Fee breakdown
+  ownerFee: BigDecimal!
+  creatorFee: BigDecimal!
+  treasuryFee: BigDecimal!
+  teamFee: BigDecimal!
+  protocolFee: BigDecimal!
+
+  # Timestamps
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  txHash: Bytes!
 }
